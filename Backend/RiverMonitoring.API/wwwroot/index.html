@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/river-icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="theme-color" content="#001a4d" />
+    <meta name="description" content="Varuna Basin AI River Monitoring & Decision Support System — Namami Gange Programme | Ministry of Jal Shakti | IIT BHU | Govt. of India" />
+    <meta name="author" content="IIT (BHU) Varanasi — Dept. of Computer Science & Engineering" />
+    <meta name="keywords" content="Varuna Basin, river monitoring, DSS, Namami Gange, IIT BHU, water quality, CPCB, Jal Shakti" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>Varuna Basin DSS | Namami Gange | Govt. of India</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <style>
+      /* ── Government Splash Screen ────────────────────────────── */
+      #gov-splash {
+        position: fixed; inset: 0; z-index: 99999;
+        background: radial-gradient(ellipse at 50% 30%, #001e5a 0%, #000d2e 55%, #000820 100%);
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+        overflow: hidden;
+        opacity: 1;
+        transition: opacity 0.75s ease;
+      }
+      #gov-splash.splash-done { opacity: 0; pointer-events: none; }
+
+      /* Subtle star-field */
+      #gov-splash::before {
+        content: '';
+        position: absolute; inset: 0; pointer-events: none;
+        background-image:
+          radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.18) 0%, transparent 100%),
+          radial-gradient(1px 1px at 75% 15%, rgba(0,212,255,0.25) 0%, transparent 100%),
+          radial-gradient(1px 1px at 45% 65%, rgba(255,255,255,0.12) 0%, transparent 100%),
+          radial-gradient(1px 1px at 88% 72%, rgba(0,212,255,0.18) 0%, transparent 100%),
+          radial-gradient(1px 1px at 8%  80%, rgba(255,255,255,0.14) 0%, transparent 100%),
+          radial-gradient(1px 1px at 62% 40%, rgba(0,255,136,0.1) 0%, transparent 100%);
+      }
+
+      /* Tricolor top strip */
+      .sp-tri      { position: absolute; left: 0; right: 0; display: flex; }
+      .sp-tri.top  { top: 0; height: 5px; }
+      .sp-tri.bot  { bottom: 0; height: 4px; }
+      .sp-tri .s   { flex: 1; }
+      .sp-tri.top  .s:nth-child(1) { background: #FF671F; }
+      .sp-tri.top  .s:nth-child(2) { background: #FFFFFF; }
+      .sp-tri.top  .s:nth-child(3) { background: #046A38; }
+      .sp-tri.bot  .s:nth-child(1) { background: #046A38; }
+      .sp-tri.bot  .s:nth-child(2) { background: #FFFFFF; }
+      .sp-tri.bot  .s:nth-child(3) { background: #FF671F; }
+
+      /* Corner brackets */
+      .sp-c { position: absolute; width: 28px; height: 28px; border-color: rgba(0,212,255,0.18); border-style: solid; }
+      .sp-c.tl { top: 14px;  left: 14px;  border-width: 1px 0 0 1px; }
+      .sp-c.tr { top: 14px;  right: 14px; border-width: 1px 1px 0 0; }
+      .sp-c.bl { bottom: 18px; left: 14px;  border-width: 0 0 1px 1px; }
+      .sp-c.br { bottom: 18px; right: 14px; border-width: 0 1px 1px 0; }
+
+      /* Gov top label */
+      .sp-gov-bar {
+        position: absolute; top: 9px; left: 0; right: 0;
+        text-align: center;
+        animation: spFade 0.5s ease 0.4s both;
+      }
+      .sp-gov-bar .line1 { font-size: 10px; color: rgba(180,205,250,0.55); letter-spacing: 2.5px; text-transform: uppercase; }
+      .sp-gov-bar .line2 { font-size: 9px;  color: rgba(130,165,225,0.38); letter-spacing: 2px; margin-top: 2px; }
+
+      /* Main content block */
+      .sp-body {
+        display: flex; flex-direction: column; align-items: center;
+        text-align: center; padding: 0 20px;
+        animation: spSlideUp 0.65s ease 0.15s both;
+      }
+
+      /* Ashoka-style emblem ring */
+      .sp-emblem {
+        width: 70px; height: 70px; border-radius: 50%;
+        background: rgba(255,200,80,0.05);
+        border: 1.5px solid rgba(255,200,80,0.22);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 32px; margin-bottom: 9px;
+        box-shadow: 0 0 0 7px rgba(255,200,80,0.03), 0 0 28px rgba(255,200,80,0.07);
+        animation: spPulse 3.5s ease-in-out infinite;
+      }
+      .sp-satyameva { font-size: 9px; color: rgba(255,200,80,0.48); letter-spacing: 3.5px; text-transform: uppercase; margin-bottom: 3px; }
+      .sp-govname   { font-size: 12px; font-weight: 600; color: rgba(210,228,255,0.72); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 2px; }
+      .sp-ministry  { font-size: 10px; color: rgba(130,170,235,0.45); letter-spacing: 1.8px; margin-bottom: 18px; }
+
+      /* Divider line */
+      .sp-divider { width: 170px; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,212,255,0.28), transparent); margin-bottom: 18px; }
+
+      /* Spinning ring loader */
+      .sp-ring-wrap { position: relative; width: 88px; height: 88px; margin-bottom: 13px; }
+      .sp-ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px solid transparent;
+        border-top-color: #00d4ff; border-right-color: rgba(0,212,255,0.25);
+        animation: spSpin 1.15s linear infinite;
+      }
+      .sp-ring2 {
+        position: absolute; inset: 9px; border-radius: 50%;
+        border: 1.5px solid transparent;
+        border-bottom-color: #00ff88; border-left-color: rgba(0,255,136,0.2);
+        animation: spSpin 0.85s linear infinite reverse;
+      }
+      .sp-ring-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+
+      /* App name */
+      .sp-appname {
+        font-family: 'Orbitron', 'Segoe UI', sans-serif;
+        font-size: 22px; font-weight: 800; color: #fff;
+        letter-spacing: 3.5px; text-transform: uppercase; margin-bottom: 5px;
+        text-shadow: 0 0 40px rgba(0,212,255,0.45), 0 0 80px rgba(0,212,255,0.15);
+      }
+      .sp-appsub { font-size: 10.5px; color: rgba(0,195,238,0.6); letter-spacing: 1.4px; line-height: 1.7; margin-bottom: 20px; }
+
+      /* Partner badges */
+      .sp-badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+      .sp-badge  {
+        border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+        padding: 4px 12px; font-size: 9.5px; font-weight: 700;
+        color: rgba(175,205,255,0.6); letter-spacing: 1.5px; text-transform: uppercase;
+        background: rgba(255,255,255,0.04);
+      }
+      .sp-badge.ng  { border-color: rgba(0,200,120,0.3); color: #00c070; background: rgba(0,200,120,0.05); }
+      .sp-badge.iit { border-color: rgba(255,180,40,0.3); color: #ffb828;  background: rgba(255,180,40,0.05); }
+
+      /* Loading progress */
+      .sp-progress { width: 210px; }
+      .sp-track    { height: 2px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+      .sp-bar      {
+        height: 100%; border-radius: 2px; width: 0;
+        background: linear-gradient(90deg, #003399, #00d4ff 55%, #00ff88);
+        box-shadow: 0 0 8px rgba(0,212,255,0.45);
+        animation: spLoadBar 3.4s cubic-bezier(0.08,0,0.25,1) forwards;
+      }
+      .sp-status { font-size: 9px; color: rgba(80,125,200,0.45); letter-spacing: 2px; text-transform: uppercase; margin-top: 8px; }
+
+      /* Dev footer */
+      .sp-footer {
+        position: absolute; bottom: 11px; left: 0; right: 0;
+        text-align: center; font-size: 9px;
+        color: rgba(75,105,160,0.38); letter-spacing: 1.4px;
+        animation: spFade 0.5s ease 0.9s both;
+      }
+
+      /* Animations */
+      @keyframes spFade    { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes spSlideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+      @keyframes spSpin    { to { transform: rotate(360deg); } }
+      @keyframes spPulse   {
+        0%,100% { box-shadow: 0 0 0 7px rgba(255,200,80,0.03), 0 0 28px rgba(255,200,80,0.07); }
+        50%      { box-shadow: 0 0 0 12px rgba(255,200,80,0.05), 0 0 45px rgba(255,200,80,0.13); }
+      }
+      @keyframes spLoadBar {
+        0%   { width: 0; }
+        18%  { width: 14%; }
+        45%  { width: 48%; }
+        75%  { width: 78%; }
+        100% { width: 100%; }
+      }
+
+      @media (max-width: 480px) {
+        .sp-appname  { font-size: 16px; letter-spacing: 2px; }
+        .sp-govname  { font-size: 11px; }
+        .sp-badges   { gap: 6px; }
+        .sp-badge    { padding: 3px 9px; font-size: 8.5px; }
+        .sp-progress { width: 180px; }
+        .sp-divider  { width: 120px; }
+        .sp-gov-bar .line2 { display: none; }
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/index-YiZ-Cy5T.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bb0p6O5A.css">
+  </head>
+  <body>
+
+    <!-- ── Government Splash Screen ─────────────────────────────── -->
+    <div id="gov-splash" role="status" aria-label="Loading Varuna Basin DSS">
+      <!-- Tricolor strips -->
+      <div class="sp-tri top"><div class="s"></div><div class="s"></div><div class="s"></div></div>
+      <div class="sp-tri bot"><div class="s"></div><div class="s"></div><div class="s"></div></div>
+
+      <!-- Corner brackets -->
+      <div class="sp-c tl"></div><div class="sp-c tr"></div>
+      <div class="sp-c bl"></div><div class="sp-c br"></div>
+
+      <!-- Government header label -->
+      <div class="sp-gov-bar">
+        <div class="line1">&#2349;&#2366;&#2352;&#2340; &#2360;&#2352;&#2325;&#2366;&#2352; &nbsp;|&nbsp; Government of India</div>
+        <div class="line2">Ministry of Jal Shakti &nbsp;&middot;&nbsp; Department of Water Resources, River Development &amp; Ganga Rejuvenation</div>
+      </div>
+
+      <!-- Main content -->
+      <div class="sp-body">
+        <!-- Emblem -->
+        <div class="sp-emblem">&#127963;</div>
+        <div class="sp-satyameva">&#2360;&#2340;&#2381;&#2351;&#2350;&#2375;&#2357; &#2332;&#2351;&#2340;&#2375;</div>
+        <div class="sp-govname">Government of India</div>
+        <div class="sp-ministry">Ministry of Jal Shakti &middot; Department of Water Resources</div>
+
+        <div class="sp-divider"></div>
+
+        <!-- Spinning logo ring -->
+        <div class="sp-ring-wrap">
+          <div class="sp-ring"></div>
+          <div class="sp-ring2"></div>
+          <div class="sp-ring-icon">&#128167;</div>
+        </div>
+
+        <div class="sp-appname">Varuna Basin DSS</div>
+        <div class="sp-appsub">
+          AI River Monitoring &amp; Decision Support System<br>
+          Varuna Basin &middot; Uttar Pradesh
+        </div>
+
+        <!-- Partner badges -->
+        <div class="sp-badges">
+          <span class="sp-badge ng">&#127754; Namami Gange</span>
+          <span class="sp-badge iit">&#127891; IIT (BHU) Varanasi</span>
+          <span class="sp-badge">&#128203; CPCB Compliant</span>
+          <span class="sp-badge">IS:10500</span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="sp-progress">
+          <div class="sp-track"><div class="sp-bar"></div></div>
+          <div class="sp-status">Initializing Secure DSS&hellip;</div>
+        </div>
+      </div>
+
+      <!-- Bottom developer credit -->
+      <div class="sp-footer">
+        Developed by IIT (BHU) Varanasi &nbsp;&middot;&nbsp;
+        Supported by Namami Gange Programme &nbsp;&middot;&nbsp;
+        National Informatics Centre (NIC)
+      </div>
+    </div>
+    <!-- ── End Splash Screen ──────────────────────────────────── -->
+
+    <div id="root"></div>
+  </body>
+</html>

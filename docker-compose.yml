@@ -1,0 +1,50 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: river-dss-db
+    environment:
+      POSTGRES_DB: RiverMonitoringDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YourPassword123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./Database/Scripts/01_CreateTables.sql:/docker-entrypoint-initdb.d/01_CreateTables.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: river-dss-api
+    ports:
+      - "5000:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=RiverMonitoringDb;Username=postgres;Password=YourPassword123
+      - Jwt__Key=RiverMonitoringDSS_SuperSecretKey_2024_IITBHUProject_MustBe32CharsOrMore
+      - Jwt__Issuer=RiverMonitoringDSS
+      - Jwt__Audience=RiverMonitoringDSS_Users
+      - AllowedOrigins=http://localhost:5173,http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./Frontend/river-monitoring-ui
+      dockerfile: Dockerfile
+    container_name: river-dss-ui
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

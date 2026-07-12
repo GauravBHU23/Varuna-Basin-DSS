@@ -1,0 +1,56 @@
+# ===== .NET / ASP.NET Core (Backend) =====
+bin/
+obj/
+publish/
+publish_out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+appsettings.Development.json
+appsettings.*.local.json
+*.pdb
+
+# ===== Node / React / Vite (Frontend) =====
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== Environment / Secrets =====
+.env
+.env.*
+!.env.example
+
+# ===== Database =====
+*.sql.bak
+*.dump
+pgdata/
+Database/data/
+
+# ===== Logs =====
+logs/
+*.log
+
+# ===== OS / Editor =====
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# ===== Docker =====
+docker-compose.override.yml
+
+# ===== Misc =====
+*.tmp
+*.temp
+.cache/
+*.zip
+*.timestamp-*.mjs
